@@ -113,3 +113,15 @@ fi
 [[ -f "$repo/.env" ]] && cp "$repo/.env" "$wt_path/"
 
 print "created $wt_path (branch $name off $base)"
+
+# Start Claude the way Jan runs every nested space: Opus, medium effort,
+# permissions skipped, no Chrome extension. Same flags as spawn-agent.sh.
+new_pane=$(printf '%s' "$out" | /usr/bin/python3 -c \
+  'import json,sys; r=json.load(sys.stdin)["result"]; print((r.get("root_pane") or r.get("pane") or {}).get("pane_id",""))' \
+  2>/dev/null || true)
+if [[ -n "$new_pane" ]]; then
+  print "starting claude in $new_pane …"
+  "$herdr_bin" agent start "$name" --kind claude --pane "$new_pane" -- \
+    --model opus --effort medium --dangerously-skip-permissions --no-chrome >/dev/null 2>&1 \
+    || print -u2 "herdr-worktree-new: claude did not start in $new_pane"
+fi
